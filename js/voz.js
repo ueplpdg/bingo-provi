@@ -1,8 +1,19 @@
 // Voz del cantor: primero el audio grabado de esa bola; si no hay, la voz del navegador.
-const NOMBRE_LETRA = { B: "Be", I: "I", N: "Ene", G: "Ge", O: "O" };
+// Se escriben con tilde y en minúscula porque las voces leen "I" como número romano ("primera") y "Be" en inglés ("bi").
+const LETRA_VOZ = { B: "bé", I: "í", N: "ene", G: "gé", O: "ó" };
+const DIGITOS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
+// Números en palabras, de 0 a 999: así ninguna voz dice "primero" por "1.".
+function enPalabras(n) {
+  const u = [...DIGITOS, "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  if (n < 30) return u[n];
+  if (n < 100) return ["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"][Math.floor(n / 10) - 3] + (n % 10 ? " y " + u[n % 10] : "");
+  if (n === 100) return "cien";
+  return ["ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"][Math.floor(n / 100) - 1] + (n % 100 ? " " + enPalabras(n % 100) : "");
+}
 const Voz = (() => {
   let bd = null, sonando = null, turno = 0, cortar = null;
-  const ajustes = Object.assign({ voz: "", velocidad: 0.9, tono: 0.8, volumen: 1, digitos: false }, leerJSON("bingo-voz", {}));
+  const ajustes = Object.assign({ voz: "", velocidad: 0.9, tono: 0.8, volumen: 1, digitos: false, letras: {} }, leerJSON("bingo-voz", {}));
+  const decirLetra = l => ajustes.letras[l] || LETRA_VOZ[l];
   const abrir = () => bd ||= new Promise((ok, mal) => {
     const p = indexedDB.open("bingo-audios", 1);
     p.onupgradeneeded = () => p.result.createObjectStore("clips");
@@ -49,8 +60,8 @@ const Voz = (() => {
     if (b) try { return await tocar(b); } catch { if (t !== turno) return; }
     return hablar(texto);
   }
-  const numero = n => clipO("n" + n, `En la ${NOMBRE_LETRA[letra(n)]}, el ${n}.${ajustes.digitos && n > 9 ? ` ${[...String(n)].join(", ")}.` : ""}`);
-  const dicho = (n, frase, suelto) => clipO("d" + n, suelto ? `${frase}. ¡El ${n}!` : `${NOMBRE_LETRA[letra(n)]}. ${frase}. ¡El ${n}!`);
+  const numero = n => clipO("n" + n, `En la ${decirLetra(letra(n))}, el ${enPalabras(n)}.${ajustes.digitos && n > 9 ? ` ${[...String(n)].map(d => DIGITOS[d]).join(", ")}.` : ""}`);
+  const dicho = (n, frase, suelto) => clipO("d" + n, suelto ? `${frase}. ¡El ${enPalabras(n)}!` : `En la ${decirLetra(letra(n))}, ${frase}. ¡El ${enPalabras(n)}!`);
   // Corta una grabación larga en `cuantos` clips usando las pausas más largas.
   function cortes(x, hz, cuantos) {
     const paso = Math.round(hz * 0.02), v = [];
@@ -83,6 +94,6 @@ const Voz = (() => {
     for (let i = 0; i < numeros.length; i++) await guardarClip(tipo + numeros[i], wav(x.slice(...r.partes[i]), b.sampleRate));
     return r.dudoso;
   }
-  return { ajustes, voces, preferida, numero, dicho, hablar, callar, cargar, claves, borrar, cortes,
+  return { ajustes, decirLetra, voces, preferida, numero, dicho, hablar, callar, cargar, claves, borrar, cortes,
     guardarAjustes: () => localStorage.setItem("bingo-voz", JSON.stringify(ajustes)) };
 })();

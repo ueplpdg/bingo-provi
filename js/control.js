@@ -32,7 +32,7 @@ async function vistaControl(net) {
     finally { generacion++; }
     pintar();
   }
-  const ganRonda = () => ganadoresDe(S.ronda && S.ganadores[S.ronda.id]);
+  const ganRonda = () => ganadoresDe(S.ronda && S.ganadores[gidDe(S.ronda)]);
 
   app.innerHTML = `<header class="barra"><b>Control del bingo</b><nav>${[["juego", "Juego"], ["gente", "Invitados"], ["voz", "Voz"], ["frases", "Frases"], ["papel", "Imprimir"]].map(([i, t]) => `<button data-tab="${i}">${t}</button>`).join("")}</nav><a href="#pantalla" target="_blank" rel="noopener">Abrir proyector</a>${net.modo === "firebase" ? `<button class="linea" id="salir">Salir</button>` : ""}</header>
   <main>
@@ -45,15 +45,17 @@ async function vistaControl(net) {
       <label for="espera">Pausa entre bolas: <output id="esperaV"></output> s</label><input type="range" id="espera" min="1" max="15" value="${Number(localStorage.getItem("bingo-espera")) || 5}">
       <p class="nota">Teclas: espacio saca, D suelta el dicho, R repite, A automático.</p></div>
       <div><p id="otro" class="cerca" hidden>Ya hay otra pestaña de control abierta. Usa solo una; esta se activará cuando cierres la otra.</p><p class="meta" id="info"></p><div id="tablero"></div><div id="ganan"></div>
+      <form id="fetapa" class="caja" hidden><h2>Seguir con las mismas tablas</h2><p>Continúan las bolas que ya salieron. Nadie cambia de tabla ni borra lo marcado.</p><div class="campos"><label>Ahora se gana con<select id="modo2">${Object.entries(MODOS).map(([k, m]) => `<option value="${k}">${m.nombre}</option>`).join("")}</select></label><label>Premio (opcional)<input id="premio2" maxlength="60"></label></div><button class="oro" id="irEtapa">Continuar</button></form>
+      <div id="antesG"></div>
       <form id="fver" class="fila"><label for="nver">Verificar tabla</label><input id="nver" type="number" min="1" max="200" inputmode="numeric" required><button>Revisar</button></form><div id="rver"></div></div></div>
     <form id="fronda" class="caja"><h2>Preparar ronda nueva</h2><div class="campos">
       <label>Se gana con<select id="modo">${Object.entries(MODOS).map(([k, m]) => `<option value="${k}">${m.nombre}</option>`).join("")}</select></label>
       <label>Premio (opcional)<input id="premio" maxlength="60"></label>
       <label>Tablas por persona<select id="max"><option>1</option><option>2</option></select></label>
       <label>Marcado en el celular<select id="ayuda"><option value="pista">Con pista: avisa si lo tienes</option><option value="manual">Sin ayuda, como en papel</option><option value="auto">Se marca solo</option></select></label>
-      <label>Tablas reservadas en papel<input id="papel" type="number" min="0" max="50" value="0"></label></div>
+      <label>Tablas reservadas en papel<input id="papel" type="number" min="0" max="50" value="${Math.min(50, Math.max(0, Number(localStorage.getItem("bingo-papel") ?? 50) || 0))}"></label></div>
       <label class="chk"><input type="checkbox" id="conservar"> Conservar las tablas de la ronda anterior</label>
-      <button class="oro">Abrir la ronda</button><p class="nota">Las tablas en papel son las últimas: con 10 reservadas, de la 191 a la 200.</p></form>
+      <button class="oro">Abrir la ronda</button><p class="nota">Las tablas en papel son las últimas: con 50 reservadas, de la 151 a la 200. Nadie podrá elegirlas en el celular.</p></form>
   </section>
   <section data-p="gente"><div class="caja"><h2>Un solo enlace para todos</h2><p class="dir">${esc(base())}</p><div class="fila"><button class="oro" id="copiarE">Copiar invitación</button><a href="https://wa.me/?text=${encodeURIComponent(INVITACION())}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
       <form id="fclave"><label for="iclave">Clave de la noche (opcional)</label><div class="fila"><input id="iclave" maxlength="12" autocomplete="off"><button>Guardar clave</button></div><p class="nota">Si la pones, solo entra quien la sepa. Dila en la cena y nadie jugará desde fuera. Sin clave, basta el enlace.</p></form></div>
@@ -62,7 +64,7 @@ async function vistaControl(net) {
     <button class="linea" id="borrarTodo">Borrar todos los datos del bingo</button></section>
   <section data-p="voz"><div class="caja"><h2>Voz del navegador</h2><div class="campos"><label>Voz<select id="vz"></select></label>
       <label>Velocidad<input type="range" id="vv" min="0.6" max="1.3" step="0.05"></label><label>Tono (más bajo, más grave)<input type="range" id="vt" min="0.4" max="1.4" step="0.05"></label><label>Volumen<input type="range" id="vo" min="0" max="1" step="0.05"></label></div>
-      <label class="chk"><input type="checkbox" id="vd"> Repetir el número dígito por dígito («67. Seis, siete»)</label><div class="fila"><button id="probar">Probar número</button><button id="probarD">Probar con dicho</button></div></div>
+      <label class="chk"><input type="checkbox" id="vd"> Repetir el número dígito por dígito («67. Seis, siete»)</label><h3>Cómo se pronuncia cada letra</h3><p class="nota">Si una letra suena mal con tu voz, escríbela como quieres que suene y pulsa Oír.</p><div class="campos">${LETRAS.map(l => `<label>${l}<span class="fila letra"><input id="lv${l}" data-lv="${l}" maxlength="12" autocomplete="off"><button data-oirl="${l}">Oír</button></span></label>`).join("")}</div><div class="fila"><button id="probar">Probar número</button><button id="probarD">Probar con dicho</button></div></div>
     <div class="caja"><h2>Voz de locutor con IA</h2><p>Es opcional. Crea en Google AI Studio un audio por letra y súbelo aquí: la app lo corta sola en 18 cantos. Hay dos juegos, número solo y con dicho; carga solo los que vayas a usar.</p>
       <div class="fila"><button id="cestilo">Copiar estilo de voz</button><a href="https://aistudio.google.com/generate-speech" target="_blank" rel="noopener">Abrir AI Studio</a></div>
       <div id="bloques"></div><button class="linea" id="borrarA">Borrar los audios cargados</button><p class="nota">Los audios quedan guardados en este navegador. Cárgalos en la misma laptop que usarás esa noche.</p></div></section>
@@ -87,9 +89,14 @@ async function vistaControl(net) {
     $("#repetir").disabled = !dueno || ocupado || !(r && r.ultima); $("#pausa").disabled = !dueno || e !== "jugando"; $("#auto").disabled = !dueno || e !== "jugando" || bs.length >= 90;
     $("#auto").textContent = auto ? "Detener automático" : "Automático"; $("#auto").classList.toggle("act", auto);
     poner($("#ganan"), gs.length ? `<div class="gano"><b>${gs.length > 1 ? "Bingos válidos, en orden de llegada" : "Bingo válido"}</b><ol>${gs.map((g, i) => `<li>${esc(g.nombre)}, tabla ${numTabla(g.tabla)}, bola ${g.bola}${i && g.t && gs[0].t ? `, ${((g.t - gs[0].t) / 1000).toFixed(1)} s después` : ""}${g.desempate ? `, desempate: <b>${g.desempate}</b>` : ""}</li>`).join("")}</ol>
-      <div class="fila">${e === "revision" ? `<button class="oro" id="cerrar">Cerrar ronda</button><button id="seguir">Seguir jugando</button>` : ""}${gs.length > 1 ? `<button id="desempate">Desempatar por bola mayor</button>` : ""}</div></div>` : "");
+      <div class="fila">${e === "revision" ? `<button class="oro" id="cerrar">Cerrar ronda</button><button id="seguir">Buscar otro ganador de ${MODOS[r.modo].nombre.toLowerCase()}</button>` : ""}${gs.length > 1 ? `<button id="desempate">Desempatar por bola mayor</button>` : ""}</div></div>` : "");
+    const puede = !!r && dueno && gs.length > 0 && (e === "revision" || e === "fin") && bs.length < 90 && r.modo !== "llena";
+    if ($("#fetapa").hidden === puede) { $("#fetapa").hidden = !puede; if (puede) { $("#modo2").value = "llena"; $("#premio2").value = ""; textoEtapa(); } }
+    const previas = r ? Array.from({ length: r.etapa || 0 }, (_, i) => ganadoresDe(S.ganadores[gidDe({ id: r.id, etapa: i })])).flat() : [];
+    poner($("#antesG"), previas.length ? `<p class="meta"><b>Ganadores de esta ronda</b>${previas.map(g => `${esc((MODOS[g.modo] || {}).nombre || "Antes")}: ${esc(g.nombre)}, tabla ${numTabla(g.tabla)}`).join("<br>")}</p>` : "");
     pintarGente();
   }
+  const textoEtapa = () => { $("#irEtapa").textContent = "Continuar por " + MODOS[$("#modo2").value].nombre.toLowerCase(); };
   let hGente = "";
   function pintarGente() {
     const todos = Object.entries(S.jugadores).map(([pid, x]) => ({ pid, ...x })), q = plano($("#filtro").value.trim());
@@ -105,7 +112,7 @@ async function vistaControl(net) {
     $("#bloques").innerHTML = Object.entries(TIPOS).map(([t, nom]) => `<h3>${nom}</h3>` + LETRAS.map((l, i) => { const n = Array.from({ length: 18 }, (_, j) => i * 18 + j + 1), c = n.filter(x => k.has(t + x)).length;
       return `<div class="per"><div><b>${l}, del ${n[0]} al ${n[17]}</b><small>${c ? c + " cantos cargados" : "sin audio, usa la voz del navegador"}</small></div><div class="fila"><button data-guion="${i}" data-tipo="${t}">Copiar guion</button><label class="btn">Subir audio<input type="file" accept="audio/*" data-audio="${i}" data-tipo="${t}"></label>${c ? `<button data-oir="${i}" data-tipo="${t}">Escuchar</button>` : ""}</div></div>`; }).join("")).join("");
   }
-  const guion = (i, t) => Array.from({ length: 18 }, (_, j) => { const n = i * 18 + j + 1, l = NOMBRE_LETRA[LETRAS[i]]; return t === "n" ? `¡En la ${l}, el ${n}!` : `¡${l}! ${frase(n)[0].toUpperCase() + frase(n).slice(1)}, ¡el ${n}!`; }).join("\n\n");
+  const guion = (i, t) => Array.from({ length: 18 }, (_, j) => { const n = i * 18 + j + 1, l = Voz.decirLetra(LETRAS[i]); return t === "n" ? `¡En la ${l}, el ${enPalabras(n)}!` : `¡En la ${l}, ${frase(n)}, el ${enPalabras(n)}!`; }).join("\n<long pause>\n");
   const copiar = async t => { try { await navigator.clipboard.writeText(t); avisar("Copiado"); } catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); avisar(ok ? "Copiado" : "No se pudo copiar.", !ok); } };
 
   const jugando = () => S.ronda && S.ronda.estado === "jugando";
@@ -162,13 +169,13 @@ async function vistaControl(net) {
         for (const [p, x] of Object.entries(S.jugadores)) if (x.uid && !S.jugadas[p] && libres.length) { const t = libres.splice(azarSeguro(libres.length), 1)[0]; c["tablas/" + t] = { p, s: "a" }; c[`jugadas/${p}/a`] = t; }
         if (Object.keys(c).length) await guardar(c, true); break;
       } catch { await dormir(1500); }
-      await anunciar(`¡Atención, docentes! Empieza la ronda ${r.n}. Se gana con ${MODOS[r.modo].nombre}. ¡Mucha suerte!`);
+      await anunciar(`¡Atención, docentes! Empieza la ronda ${enPalabras(r.n)}. Se gana con ${MODOS[r.modo].nombre}. ¡Mucha suerte!`);
     });
   }
   // Vuelve de una pausa o de un bingo revisado, y retoma el automático si estaba activo.
-  const reanudar = () => conVoz(async t => {
-    await guardar({ "ronda/estado": "jugando" }); auto = autoPrevio; autoPrevio = false; const n = S.ronda.ultima;
-    await anunciar("¡Continuamos!");
+  const reanudar = (extra, aviso) => conVoz(async t => {
+    await guardar({ "ronda/estado": "jugando", ...extra }); auto = autoPrevio; autoPrevio = false; const n = S.ronda.ultima;
+    await anunciar(aviso || "¡Continuamos!");
     if (sinCantar && sinCantar === n && t === turno) { sinCantar = 0; await decir(n, !!S.ronda.frase); }
   });
   async function sacar() {
@@ -190,15 +197,15 @@ async function vistaControl(net) {
     if (!S.ronda || !dueno) return;
     for (const [pid, q] of Object.entries(S.reclamos).sort((a, b) => a[1].t - b[1].t)) {
       const k = pid + q.t; if (vistos.has(k)) continue; vistos.add(k);
-      const r = S.ronda, tabla = (S.jugadas[pid] || {})[q.s], nombre = (S.jugadores[pid] || {}).nombre || pid, activo = ["jugando", "pausa", "revision"].includes(r.estado);
+      const r = S.ronda, tabla = (S.jugadas[pid] || {})[q.s], nombre = (S.jugadores[pid] || {}).nombre || pid, activo = ["jugando", "pausa", "revision"].includes(r.estado) && (!q.g || q.g === gidDe(r)); // un reclamo de la etapa anterior no gana ni castiga
       const c = { ["reclamos/" + pid]: null };
       try {
-        if ((S.ganadores[r.id] || {})[pid]) { await guardar(c, true); continue; }
+        if ((S.ganadores[gidDe(r)] || {})[pid]) { await guardar(c, true); continue; }
         if (activo && tabla && revisar(tabla, aBolas(r.bolas), r.modo)) {
           if (r.estado !== "revision") autoPrevio = r.estado === "pausa" ? autoPrevio : auto;
           parar(); interrumpir();
-          c[`ganadores/${r.id}/${pid}`] = { nombre, tabla, bola: r.total, t: q.t }; c["veredictos/" + pid] = { ok: true, n: q.t }; c["ronda/gv"] = Date.now(); c["ronda/estado"] = "revision";
-          await guardar(c, true); anunciar(`¡Bingo! ¡Tenemos bingo de ${nombre}, con la tabla ${numTabla(tabla)}!`);
+          c[`ganadores/${gidDe(r)}/${pid}`] = { nombre, tabla, bola: r.total, t: q.t, modo: r.modo }; c["veredictos/" + pid] = { ok: true, n: q.t }; c["ronda/gv"] = Date.now(); c["ronda/estado"] = "revision";
+          await guardar(c, true); anunciar(`¡Bingo! ¡Tenemos bingo de ${nombre}, con la tabla ${enPalabras(numTabla(tabla))}!`);
         } else {
           c["veredictos/" + pid] = { ok: false, n: q.t, hasta: activo ? (r.total || 0) + 3 : 0 }; await guardar(c, true); if (activo) avisar(`${nombre} cantó bingo, pero no es válido.`, true);
         }
@@ -211,9 +218,21 @@ async function vistaControl(net) {
     e.preventDefault(); const r = S.ronda;
     if (r && ["jugando", "pausa", "revision"].includes(r.estado) && !confirm("Hay una ronda en curso. ¿Terminarla y abrir otra?")) return;
     parar(); interrumpir(); autoPrevio = false; sinCantar = 0; const papel = Math.min(50, Math.max(0, Number($("#papel").value) || 0)), max = Number($("#max").value), guarda = $("#conservar").checked && r;
-    const c = { ronda: { id: Date.now().toString(36), n: ((r && r.n) || 0) + 1, estado: "sala", modo: $("#modo").value, premio: $("#premio").value.trim(), max, ayuda: $("#ayuda").value, cerca: 0, gv: 0, bolas: "", ultima: 0, total: 0, frase: "" }, reclamos: null, veredictos: null };
-    if (!guarda) { const t = {}; for (let i = 201 - papel; i <= 200; i++) t[idTabla(i)] = { p: "papel", s: "a" }; c.tablas = Object.keys(t).length ? t : null; c.jugadas = null; }
+    const c = { ronda: { id: Date.now().toString(36), n: ((r && r.n) || 0) + 1, estado: "sala", etapa: 0, modo: $("#modo").value, premio: $("#premio").value.trim(), max, ayuda: $("#ayuda").value, cerca: 0, gv: 0, bolas: "", ultima: 0, total: 0, frase: "" }, reclamos: null, veredictos: null };
+    localStorage.setItem("bingo-papel", papel);
+    if (guarda) { for (let i = 201 - papel; i <= 200; i++) if (!S.tablas[idTabla(i)]) c["tablas/" + idTabla(i)] = { p: "papel", s: "a" }; }
+    else { const t = {}; for (let i = 201 - papel; i <= 200; i++) t[idTabla(i)] = { p: "papel", s: "a" }; c.tablas = Object.keys(t).length ? t : null; c.jugadas = null; }
     try { await guardar(c); avisar("Ronda abierta: ya pueden elegir tabla"); scrollTo(0, 0); } catch {}
+  };
+  $("#modo2").onchange = textoEtapa;
+  // Pasa a otra forma de ganar (de línea a tabla llena) sin tocar tablas, marcas ni bolas.
+  $("#fetapa").onsubmit = async e => {
+    e.preventDefault(); const r = S.ronda, m = $("#modo2").value; if (!r || ocupado || !["revision", "fin"].includes(r.estado)) return;
+    if (m === r.modo) return avisar("Esa es la forma que ya se jugó. Elige otra.", true);
+    const premio = $("#premio2").value.trim(), bs = aBolas(r.bolas);
+    const cerca = Object.values(S.jugadas).filter(j => Object.values(j).some(x => faltan(x, bs, m) === 1)).length;
+    await reanudar({ "ronda/modo": m, "ronda/etapa": (r.etapa || 0) + 1, "ronda/premio": premio, "ronda/gv": 0, "ronda/cerca": cerca, reclamos: null, veredictos: null }, `¡Seguimos con la misma tabla! Ahora se gana con ${MODOS[m].nombre}.`);
+    $("#rver").innerHTML = "";
   };
   $("#fgente").onsubmit = async e => {
     e.preventDefault(); const c = {}, ya = new Set(Object.values(S.jugadores).map(x => plano(x.nombre)));
@@ -242,16 +261,17 @@ async function vistaControl(net) {
       else if (d.canto) { canto = d.canto; localStorage.setItem("bingo-canto", canto); pintar(); }
       else if (b.id === "auto") alternarAuto();
       else if (b.id === "pausa") { const a = auto; parar(); autoPrevio = a; pintar(); await guardar({ "ronda/estado": "pausa" }); }
-      else if (b.id === "cerrar") { autoPrevio = false; sinCantar = 0; await guardar({ "ronda/estado": "fin" }); }
+      else if (b.id === "cerrar") { await guardar({ "ronda/estado": "fin" }); }
       else if (b.id === "seguir") await reanudar();
-      else if (b.id === "desempate") { const u = [], c = {}; for (const g of ganRonda()) { const n = sacarBola(u); u.push(n); c[`ganadores/${r.id}/${g.pid}/desempate`] = n; } c["ronda/gv"] = Date.now(); await guardar(c); const w = ganRonda().sort((x, y) => y.desempate - x.desempate)[0]; anunciar(`Desempate: gana ${w.nombre} con el ${w.desempate}.`); }
+      else if (b.id === "desempate") { const u = [], c = {}; for (const g of ganRonda()) { const n = sacarBola(u); u.push(n); c[`ganadores/${gidDe(r)}/${g.pid}/desempate`] = n; } c["ronda/gv"] = Date.now(); await guardar(c); const w = ganRonda().sort((x, y) => y.desempate - x.desempate)[0]; anunciar(`Desempate: gana ${w.nombre} con el ${enPalabras(w.desempate)}.`); }
       else if (b.id === "salir") { await net.salir(); location.reload(); }
       else if (b.id === "copiarE") copiar(INVITACION());
-      else if (d.gpapel) { if (r.estado === "jugando") autoPrevio = auto; parar(); const nombre = (prompt("¿Quién tiene la tabla en papel?") || "").trim().slice(0, 60); if (!nombre) return; await guardar({ [`ganadores/${r.id}/${d.gpapel}`]: { nombre, tabla: d.gpapel, bola: r.total, t: Date.now() }, "ronda/estado": "revision", "ronda/gv": Date.now() }); interrumpir(); anunciar(`¡Bingo! ¡Tenemos bingo de ${nombre}, con la tabla ${numTabla(d.gpapel)}!`); }
+      else if (d.gpapel) { if (r.estado === "jugando") autoPrevio = auto; parar(); const nombre = (prompt("¿Quién tiene la tabla en papel?") || "").trim().slice(0, 60); if (!nombre) return; await guardar({ [`ganadores/${gidDe(r)}/${d.gpapel}`]: { nombre, tabla: d.gpapel, bola: r.total, t: Date.now(), modo: r.modo }, "ronda/estado": "revision", "ronda/gv": Date.now() }); interrumpir(); anunciar(`¡Bingo! ¡Tenemos bingo de ${nombre}, con la tabla ${enPalabras(numTabla(d.gpapel))}!`); }
       else if (b.id === "borrarTodo") { if (confirm("¿Borrar docentes, tablas, rondas y ganadores? No se puede deshacer.")) { parar(); interrumpir(); await guardar(Object.fromEntries(["ronda", "jugadores", "accesos", "tablas", "jugadas", "reclamos", "veredictos", "ganadores", "clave"].map(k => [k, null]))); avisar("Datos borrados"); } }
       else if (d.liberar) { const u = S.jugadores[d.liberar].uid; await guardar({ [`jugadores/${d.liberar}/uid`]: null, ["accesos/" + u]: null }); avisar("Listo: ya puede entrar en otro celular"); }
       else if (d.borrar) { const x = S.jugadores[d.borrar]; if (!confirm(`¿Quitar a ${x.nombre} de la lista?`)) return; const c = { ...quitarDe(d.borrar), ["jugadores/" + d.borrar]: null }; if (x.uid) c["accesos/" + x.uid] = null; await guardar(c); }
       else if (b.id === "probar") Voz.numero(67);
+      else if (d.oirl) { const l = LETRAS.indexOf(d.oirl); Voz.callar(); Voz.hablar(`En la ${Voz.decirLetra(d.oirl)}, el ${enPalabras(l * 18 + 10)}.`); }
       else if (b.id === "probarD") Voz.dicho(10, frase(10));
       else if (b.id === "cestilo") copiar(ESTILO_VOZ);
       else if (d.guion) copiar(guion(Number(d.guion), d.tipo));
@@ -270,9 +290,10 @@ async function vistaControl(net) {
   app.addEventListener("input", e => { const i = e.target;
     if (i.dataset.f) { frases[i.dataset.f] = i.value.trim(); localStorage.setItem("bingo-frases", JSON.stringify(frases)); }
     else if (i.id === "espera") { $("#esperaV").textContent = i.value; localStorage.setItem("bingo-espera", i.value); if (auto) programar(); }
+    else if (i.dataset.lv) { const t = i.value.trim(); if (t) Voz.ajustes.letras[i.dataset.lv] = t; else delete Voz.ajustes.letras[i.dataset.lv]; Voz.guardarAjustes(); }
     else if (i.id === "vd") { Voz.ajustes.digitos = i.checked; Voz.guardarAjustes(); }
     else if (["vz", "vv", "vt", "vo"].includes(i.id)) { Object.assign(Voz.ajustes, { voz: $("#vz").value, velocidad: +$("#vv").value, tono: +$("#vt").value, volumen: +$("#vo").value }); Voz.guardarAjustes(); } });
-  function pintarVoz() { if (document.activeElement?.id === "vz") return; const p = Voz.preferida(), a = Voz.ajustes; $("#vz").innerHTML = Voz.voces().map(v => `<option value="${esc(v.voiceURI)}" ${v === p ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("") || "<option value=''>Este navegador no tiene voces en español</option>"; $("#vd").checked = a.digitos; $("#vv").value = a.velocidad; $("#vt").value = a.tono; $("#vo").value = a.volumen; }
+  function pintarVoz() { if (document.activeElement?.id === "vz") return; const p = Voz.preferida(), a = Voz.ajustes; $("#vz").innerHTML = Voz.voces().map(v => `<option value="${esc(v.voiceURI)}" ${v === p ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("") || "<option value=''>Este navegador no tiene voces en español</option>"; $("#vd").checked = a.digitos; LETRAS.forEach(l => { const i = $("#lv" + l); if (document.activeElement !== i) i.value = Voz.decirLetra(l); }); $("#vv").value = a.velocidad; $("#vt").value = a.tono; $("#vo").value = a.volumen; }
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = pintarVoz;
   $("#esperaV").textContent = $("#espera").value; pintarVoz();
   ciclo(traer, 1000, (x, e) => { document.body.classList.toggle("sinred", !x); if (!x && e && (e.estado === 401 || e.estado === 403)) avisar("Firebase rechazó la consulta. Revisa las reglas publicadas.", true); });

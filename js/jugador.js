@@ -22,12 +22,14 @@ async function vistaJugador(net) {
       listo = true; return pintar();
     }
     const antes = S.ronda, r = await net.leer("ronda");
+    const etapa = r && antes && antes.id === r.id && gidDe(antes) !== gidDe(r);
     const nueva = r && (!antes || antes.id !== r.id), cambio = r && (nueva || antes.estado !== r.estado);
     if (r && (cambio || idMias !== r.id || (!mias().length && vuelta % 3 === 0))) { S.mias = await net.leer("jugadas/" + S.pid) || {}; idMias = r.id; }
-    if (nueva) $("#triunfo")?.remove();
+    if (nueva || etapa) $("#triunfo")?.remove();
+    if (etapa) { S.ver = await net.leer("veredictos/" + S.pid); S.gan = {}; gvVisto = ""; esperando = null; confirmar = false; avisar(`Ahora vamos por ${MODOS[r.modo].nombre.toLowerCase()}. Sigue con tu misma tabla.`); navigator.vibrate?.([60, 60, 60]); }
     if (nueva) { S.ver = await net.leer("veredictos/" + S.pid); S.gan = {}; gvVisto = ""; esperando = null; S.oferta = []; }
     if (r && r.estado === "sala") S.tomadas = new Set(await net.claves("tablas"));
-    if (r && r.gv && gvVisto !== r.id + r.gv) { S.gan = await net.leer("ganadores/" + r.id) || {}; gvVisto = r.id + r.gv; }
+    if (r && r.gv && gvVisto !== gidDe(r) + r.gv) { S.gan = await net.leer("ganadores/" + gidDe(r)) || {}; gvVisto = gidDe(r) + r.gv; }
     if (esperando) {
       const v = await net.leer("veredictos/" + S.pid);
       if (v && v.n !== esperando.previo) { S.ver = v; esperando = null; if (!v.ok) avisar("Esa tabla todavía no completa el bingo.", true); }
@@ -46,7 +48,7 @@ async function vistaJugador(net) {
   }
   let festejado = "";
   function festejar() {
-    if (festejado === S.ronda?.id) return; const r = S.ronda, g = S.gan[S.pid]; festejado = r.id; nube.className = "";
+    if (festejado === gidDe(S.ronda)) return; const r = S.ronda, g = S.gan[S.pid]; festejado = gidDe(r); nube.className = "";
     const d = document.createElement("div"); d.id = "triunfo"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Ganaste");
     d.innerHTML = `${ESTRELLA}<h2>¡Bingo!</h2><p><b>${esc(S.nombre)}</b></p>${tablaHTML(g.tabla, { marcas: aBolas(r.bolas), gana: revisar(g.tabla, aBolas(r.bolas), r.modo) })}<p>${r.premio ? "Premio: " + esc(r.premio) : "Muestra esta pantalla para recibir tu premio."}</p><button class="oro">Volver al juego</button>`;
     d.querySelector("button").onclick = () => d.remove(); document.body.append(d); d.querySelector("button").focus({ preventScroll: true });
@@ -130,7 +132,7 @@ async function vistaJugador(net) {
     clearTimeout(relojBingo); confirmar = false;
     const s = (l.find(([, id]) => revisar(id, bs, r.modo)) || l[0])[0];
     esperando = { previo: S.ver ? S.ver.n : undefined, desde: Date.now() }; pintar(true);
-    try { await net.guardar({ ["reclamos/" + S.pid]: { s, t: net.ts } }); } catch { esperando = null; avisar("No se pudo cantar. Intenta otra vez.", true); }
+    try { await net.guardar({ ["reclamos/" + S.pid]: { s, t: net.ts, g: gidDe(r) } }); } catch { esperando = null; avisar("No se pudo cantar. Intenta otra vez.", true); }
     pulsar();
   }
   function juegoHTML(r) {

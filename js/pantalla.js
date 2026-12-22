@@ -3,7 +3,7 @@ async function vistaPantalla(net) {
   let vistoT = -1, firma = "", gv = "", gan = {}, tomadas = 0, v = 0, festejo = "";
   ciclo(async () => {
     const r = await net.leer("ronda"), sala = !r || r.estado === "sala"; v++;
-    if (r && gv !== r.id + (r.gv || 0)) { gan = r.gv ? await net.leer("ganadores/" + r.id) || {} : {}; gv = r.id + (r.gv || 0); }
+    if (r && gv !== gidDe(r) + (r.gv || 0)) { gan = r.gv ? await net.leer("ganadores/" + gidDe(r)) || {} : {}; gv = gidDe(r) + (r.gv || 0); }
     if (sala && v % 3 === 1) tomadas = (await net.claves("tablas")).length;
     const f = JSON.stringify([r, gan, tomadas]); if (f === firma) return; firma = f;
     const bs = aBolas(r && r.bolas), gs = ganadoresDe(gan);

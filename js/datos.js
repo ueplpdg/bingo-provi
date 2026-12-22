@@ -40,7 +40,7 @@ const filas = [0,1,2,3,4].map(f => [0,1,2,3,4].map(c => f * 5 + c));
 const columnas = [0,1,2,3,4].map(c => [0,1,2,3,4].map(f => f * 5 + c));
 const diagonales = [[0,6,12,18,24],[4,8,12,16,20]];
 const MODOS = {
-  linea:    { nombre: "Línea", ayuda: "Una fila, columna o diagonal completa", grupos: [...filas, ...columnas, ...diagonales] },
+  linea:    { nombre: "Línea", ayuda: "Una fila, una columna o una diagonal completa", grupos: [...filas, ...columnas, ...diagonales] },
   esquinas: { nombre: "Cuatro esquinas", ayuda: "Las cuatro esquinas de la tabla", grupos: [[0,4,20,24]] },
   equis:    { nombre: "Letra X", ayuda: "Las dos diagonales", grupos: [[...new Set(diagonales.flat())]] },
   marco:    { nombre: "Marco", ayuda: "Todo el borde de la tabla", grupos: [[0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24]] },

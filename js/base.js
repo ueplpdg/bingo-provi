@@ -7,6 +7,8 @@ let relojAviso;
 function avisar(t, malo) { const a = $("#aviso"); a.textContent = t; a.className = "ver" + (malo ? " malo" : ""); clearTimeout(relojAviso); relojAviso = setTimeout(() => a.className = "", 4200); }
 const base = () => location.href.split("#")[0];
 const ganadoresDe = g => Object.entries(g || {}).map(([pid, x]) => ({ pid, ...x })).sort((a, b) => a.t - b.t);
+// Una ronda puede tener varias etapas (línea y luego tabla llena) con las mismas tablas y bolas. Cada etapa tiene sus propios ganadores.
+const gidDe = r => r ? r.id + (r.etapa ? "-" + r.etapa : "") : "";
 const plano = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
 function confeti() {
