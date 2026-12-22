@@ -61,7 +61,9 @@ const Voz = (() => {
     return hablar(texto);
   }
   const numero = n => clipO("n" + n, `En la ${decirLetra(letra(n))}, el ${enPalabras(n)}.${ajustes.digitos && n > 9 ? ` ${[...String(n)].map(d => DIGITOS[d]).join(", ")}.` : ""}`);
-  const dicho = (n, frase, suelto) => clipO("d" + n, suelto ? `${frase}. ¡El ${enPalabras(n)}!` : `En la ${decirLetra(letra(n))}, ${frase}. ¡El ${enPalabras(n)}!`);
+  // "conClip": el audio grabado solo corresponde al primer dicho normal de la bola; los demás los dice la voz del navegador.
+  const dicho = (n, texto, suelto, conClip) => { const f = /[.!?…]$/.test(texto) ? texto : texto + ".", t = suelto ? `${f} ¡El ${enPalabras(n)}!` : `En la ${decirLetra(letra(n))}, ${f} ¡El ${enPalabras(n)}!`;
+    return clipO(conClip ? "d" + n : "-", t); };
   // Corta una grabación larga en `cuantos` clips usando las pausas más largas.
   function cortes(x, hz, cuantos) {
     const paso = Math.round(hz * 0.02), v = [];

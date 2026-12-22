@@ -15,14 +15,25 @@
 
 Direcciones: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` para docentes; con `#control` al final para ti; con `#pantalla` para el proyector.
 
-## Cómo se canta (se cambia en cualquier momento, incluso en automático)
+## Cómo se canta (se cambia en cualquier momento)
 - **Solo número**: "En la B, el 8".
-- **Con dicho**: siempre con su dicho.
-- **Sorpresa**: el dicho sale una de cada tres veces.
-- **Sin voz**: canta una persona y la app solo muestra.
-- **Soltar el dicho**: lo dice para la bola que acaba de salir. En automático, la cuenta espera a que termine.
+- **Especiales**: canta normal y suelta el dicho solo en las bolas con estrella.
+- **Con dicho**, **Sorpresa** (uno de cada tres) y **Sin voz**.
+- **Soltar el dicho**: lo dice para la última bola. Si hay varios, cada vez sale otro.
+- **Picantes: sí/no** empieza apagado cada vez que abres el control. **Animaciones: sí/no** las quita de todas las pantallas.
 
 Teclas: espacio saca, D dicho, R repite, A automático.
+
+## Dichos
+En la pestaña Dichos escribe uno por línea. Se guardan en Firebase al salir del cuadro.
+Para corregir la voz: `six seven = sics séven`. La animación sale solo si el dicho conserva su palabra clave (taco, navidad, chavo...).
+
+## Línea y luego tabla llena
+Cuando alguien gana, usa **Continuar por tabla llena**: siguen las mismas tablas, bolas y marcas.
+
+## Empates
+Con **Un solo ganador** gana quien cantó primero, según la hora del servidor. Los demás ven "Ya hay ganador".
+Para dar otro premio igual, usa **Buscar otro ganador**. Con **Valen todos** puedes desempatar por bola mayor.
 
 ## Si algo falla
 - Barra roja "Modo de prueba": falta `apiKey` en `config.js`, o no se subió el archivo cambiado.

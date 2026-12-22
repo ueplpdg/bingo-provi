@@ -32,7 +32,7 @@ async function vistaJugador(net) {
     if (r && r.gv && gvVisto !== gidDe(r) + r.gv) { S.gan = await net.leer("ganadores/" + gidDe(r)) || {}; gvVisto = gidDe(r) + r.gv; }
     if (esperando) {
       const v = await net.leer("veredictos/" + S.pid);
-      if (v && v.n !== esperando.previo) { S.ver = v; esperando = null; if (!v.ok) avisar("Esa tabla todavía no completa el bingo.", true); }
+      if (v && v.n !== esperando.previo) { S.ver = v; esperando = null; if (!v.ok) avisar(v.tarde ? "¡Tu tabla era bingo! Pero alguien cantó primero." : "Esa tabla todavía no completa el bingo.", true); }
       else if (Date.now() - esperando.desde > 15000) { esperando = null; avisar("El control no respondió. Levanta la mano y avisa.", true); }
     }
     S.ronda = r; listo = true; if (r && S.gan[S.pid] && r.estado !== "sala") festejar();
@@ -58,10 +58,11 @@ async function vistaJugador(net) {
   // ---------- Nube con la bola recién cantada ----------
   function burbuja(r, perdidas = [], soloDicho) {
     const tengo = r.ayuda !== "manual" && mias().some(([, id]) => TABLAS[id].includes(r.ultima));
-    nube.innerHTML = `<div class="nb">${bola(r.ultima, "n")}<div><p class="frase">${esc(r.frase || enLa(r.ultima))}</p>${tengo ? `<p class="si">¡Lo tienes${r.ayuda === "auto" ? "!" : ", márcalo!"}</p>` : ""}${perdidas.length ? `<p class="per2">También ${perdidas.length > 1 ? "salieron" : "salió"} ${perdidas.slice(-4).map(n => letra(n) + n).join(", ")}</p>` : ""}</div></div>`;
+    const esc2 = r.frase && r.anim ? escenaHTML(r.anim) : "";
+    nube.innerHTML = `<div class="nb ${esc2 ? "anim" : ""}">${bola(r.ultima, "n")}${esc2}<div><p class="frase">${esc(r.frase || enLa(r.ultima))}</p>${tengo ? `<p class="si">¡Lo tienes${r.ayuda === "auto" ? "!" : ", márcalo!"}</p>` : ""}${perdidas.length ? `<p class="per2">También ${perdidas.length > 1 ? "salieron" : "salió"} ${perdidas.slice(-4).map(n => letra(n) + n).join(", ")}</p>` : ""}</div></div>`;
     nube.className = ""; void nube.offsetWidth; nube.className = soloDicho ? "ver suave" : "ver";
     if (!soloDicho) navigator.vibrate?.(tengo ? [90, 60, 90] : 60);
-    clearTimeout(relojNube); relojNube = setTimeout(() => nube.className = "", 4200);
+    clearTimeout(relojNube); relojNube = setTimeout(() => nube.className = "", esc2 ? 5000 : 4200);
   }
 
   // ---------- Entrada: elegir el nombre ----------
@@ -138,13 +139,14 @@ async function vistaJugador(net) {
   function juegoHTML(r) {
     const l = mias(), bs = aBolas(r.bolas), gs = ganadoresDe(S.gan), gane = gs.some(g => g.pid === S.pid), campeon = gs.length > 1 && gs.every(g => g.desempate) ? [...gs].sort((a, b) => b.desempate - a.desempate)[0] : null, vivo = r.estado !== "fin", auto = r.ayuda === "auto", manual = r.ayuda === "manual";
     const castigo = Math.max(0, ((S.ver && S.ver.hasta) || 0) - (r.total || 0)), cerca = !manual && vivo && l.length ? Math.min(...l.map(([, id]) => faltan(id, bs, r.modo))) : 9;
-    const boton = gane ? "¡Bingo válido!" : esperando ? "Revisando tu tabla…" : castigo ? `No era bingo: espera ${castigo} ${castigo > 1 ? "bolas" : "bola"}` : confirmar ? "Toca otra vez para confirmar" : "¡BINGO!";
+    const lleno = !gane && r.estado === "revision" && r.cupo && gs.length >= r.cupo;
+    const boton = lleno ? "Ya hay ganador" : gane ? "¡Bingo válido!" : esperando ? "Revisando tu tabla…" : castigo ? `No era bingo: espera ${castigo} ${castigo > 1 ? "bolas" : "bola"}` : confirmar ? "Toca otra vez para confirmar" : "¡BINGO!";
     return `<main>${gs.length ? `<div class="gano">${campeon ? `<b>Desempate:</b> gana ${esc(campeon.nombre)} con el ${campeon.desempate}` : gane ? "<b>¡Ganaste!</b> Acércate con tu celular por el premio." : `<b>¡Bingo!</b> ${gs.map(g => `${esc(g.nombre)} (tabla ${numTabla(g.tabla)})`).join(", ")}`}</div>` : ""}
       <div class="ultima">${bola(r.ultima)}<div><p class="frase">${r.ultima ? esc(r.frase || enLa(r.ultima)) : "Atentos, ya empieza"}</p><p class="antes">${bs.slice(-6, -1).reverse().map(n => `<i>${letra(n)}${n}</i>`).join("")}</p><small>${bs.length} de 90 bolas</small></div></div>
-      ${!gane && cerca === 0 ? `<p class="cerca ya">¡Lo tienes completo! Canta bingo</p>` : cerca === 1 ? `<p class="cerca">¡Te falta un solo número!</p>` : ""}
+      ${!gane && cerca === 0 && !lleno ? `<p class="cerca ya">¡Lo tienes completo! Canta bingo</p>` : cerca === 1 ? `<p class="cerca">¡Te falta un solo número!</p>` : ""}
       ${l.length ? `<div class="juego">${l.map(([, id]) => tablaHTML(id, { tocar: vivo && !auto, marcas: auto ? bs : marcas(id), pista: r.ayuda === "pista" && vivo && !gane ? bs : [], gana: !vivo || gane ? revisar(id, bs, r.modo) : null })).join("")}</div>` : `<p class="caja">La ronda ya empezó. Podrás elegir tabla en la siguiente, no te vayas.</p>`}${metaHTML(r)}
       ${bs.length ? `<details><summary>Todas las bolas que han salido</summary>${tableroHTML(bs, r.ultima)}</details>` : ""}</main>
-      ${l.length && vivo ? `<footer><button id="bingo" class="${confirmar ? "seguro" : cerca === 0 ? "late" : ""}" ${castigo || gane || esperando ? "disabled" : ""}>${boton}</button></footer>` : ""}`;
+      ${l.length && vivo ? `<footer><button id="bingo" class="${confirmar ? "seguro" : cerca === 0 && !lleno ? "late" : ""}" ${castigo || gane || esperando || lleno ? "disabled" : ""}>${boton}</button></footer>` : ""}`;
   }
   const metaHTML = r => `<p class="meta"><b>Ronda ${r.n}: ${MODOS[r.modo].nombre}</b> ${esc(MODOS[r.modo].ayuda)}${r.premio ? `<br>Premio: ${esc(r.premio)}` : ""}</p>`;
   function pintar(ya) {
