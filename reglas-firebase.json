@@ -1,0 +1,61 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth !== null && auth.uid === $uid"
+      }
+    },
+    "bingo": {
+      ".read": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth !== null && root.child('admins').child(auth.uid).val() === true",
+      "ronda": {
+        ".read": true
+      },
+      "ganadores": {
+        ".read": true
+      },
+      "veredictos": {
+        "$pid": {
+          ".read": "auth !== null"
+        }
+      },
+      "accesos": {
+        "$uid": {
+          ".read": "auth !== null && auth.uid === $uid",
+          ".write": "auth !== null && auth.uid === $uid && ((!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && newData.parent().parent().child('jugadores').child(data.child('pid').val()).child('uid').val() !== $uid))",
+          ".validate": "newData.child('pid').isString() && newData.parent().parent().child('jugadores').child(newData.child('pid').val()).child('uid').val() === $uid && (!root.child('bingo/clave').exists() || newData.child('clave').val() === root.child('bingo/clave').val())"
+        }
+      },
+      "jugadores": {
+        ".read": true,
+        "$pid": {
+          "uid": {
+            ".write": "auth !== null && root.child('bingo/jugadores').child($pid).child('nombre').exists() && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().parent().child('accesos').child(auth.uid).child('pid').val() === $pid) || (data.val() === auth.uid && !newData.exists() && !newData.parent().parent().parent().child('jugadas').child($pid).exists() && !newData.parent().parent().parent().child('accesos').child(auth.uid).exists()))"
+          }
+        }
+      },
+      "tablas": {
+        ".read": true,
+        "$t": {
+          ".write": "auth !== null && root.child('bingo/ronda/estado').val() === 'sala' && ((!data.exists() && newData.exists() && root.child('bingo/jugadores').child(newData.child('p').val()).child('uid').val() === auth.uid && newData.parent().parent().child('jugadas').child(newData.child('p').val()).child(newData.child('s').val()).val() === $t) || (data.exists() && !newData.exists() && root.child('bingo/jugadores').child(data.child('p').val()).child('uid').val() === auth.uid && newData.parent().parent().child('jugadas').child(data.child('p').val()).child(data.child('s').val()).val() !== $t))",
+          ".validate": "$t.matches(/^T(0[0-9][1-9]|0[1-9]0|1[0-9][0-9]|200)$/) && newData.child('p').isString() && newData.child('s').isString()"
+        }
+      },
+      "jugadas": {
+        "$pid": {
+          ".read": "auth !== null",
+          "$s": {
+            ".write": "auth !== null && root.child('bingo/ronda/estado').val() === 'sala' && root.child('bingo/jugadores').child($pid).child('uid').val() === auth.uid && (!newData.exists() || (($s === 'a' || ($s === 'b' && root.child('bingo/ronda/max').val() >= 2)) && newData.parent().parent().parent().child('tablas').child(newData.val()).child('p').val() === $pid && newData.parent().parent().parent().child('tablas').child(newData.val()).child('s').val() === $s)) && (!data.exists() || data.val() === newData.val() || newData.parent().parent().parent().child('tablas').child(data.val()).child('p').val() !== $pid || newData.parent().parent().parent().child('tablas').child(data.val()).child('s').val() !== $s)",
+            ".validate": "newData.isString()"
+          }
+        }
+      },
+      "reclamos": {
+        "$pid": {
+          ".write": "auth !== null && root.child('bingo/jugadores').child($pid).child('uid').val() === auth.uid && !data.exists() && newData.exists() && (root.child('bingo/ronda/estado').val() === 'jugando' || root.child('bingo/ronda/estado').val() === 'pausa' || root.child('bingo/ronda/estado').val() === 'revision') && !(root.child('bingo/veredictos').child($pid).child('hasta').isNumber() && root.child('bingo/veredictos').child($pid).child('hasta').val() > root.child('bingo/ronda/total').val())",
+          ".validate": "newData.child('s').isString() && root.child('bingo/jugadas').child($pid).child(newData.child('s').val()).exists() && newData.child('t').val() === now"
+        }
+      }
+    }
+  }
+}
