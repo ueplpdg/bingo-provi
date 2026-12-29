@@ -1,11 +1,14 @@
 // Conexión por consultas cortas (API REST de Firebase). Los celulares preguntan cada segundo y medio en vez
 // de mantener un canal abierto, porque el plan gratuito limita los canales abiertos a 100.
 const idSesion = () => { const b = crypto.getRandomValues(new Uint32Array(3)); return "l" + [...b].map(x => x.toString(36)).join(""); };
+// El bingo solidario vive en su propio nodo. Los dichos editados siguen donde estaban, junto a los datos de la cena.
+const RUTA = r => !r ? "solidario" : /^dichos(\/|$)/.test(r) ? "bingo/" + r : "solidario/" + r;
+const conRutas = c => Object.fromEntries(Object.entries(c).map(([k, v]) => [RUTA(k), v]));
 function conectar(cfg, papel) { return cfg.firebase && cfg.firebase.apiKey ? conectarFirebase(cfg.firebase, papel) : conectarLocal(); }
 
 function conectarFirebase(conf, papel) {
   const K = "bingo-sesion-" + papel, URLB = conf.databaseURL.replace(/\/+$/, "");
-  let ses = leerJSON(K, null), renovando = null;
+  let ses = papel === "control" ? leerJSON(K, null) : null, renovando = null;
   const pedir = async (url, op = {}) => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
     try {
@@ -24,32 +27,31 @@ function conectarFirebase(conf, papel) {
       .then(j => recordar(j.user_id, j.id_token, j.refresh_token, j.expires_in)).finally(() => renovando = null));
     return ses.tok;
   }
-  const PUBLICO = /^(ronda|ganadores|jugadores|tablas)(\/|$)/;
+  const PUBLICO = /^(ronda|ganadores|tablas|evento|boletos|veredictos)(\/|$)/;
   const dir = async (ruta, publica, q = "") => { const t = publica ? "" : await ficha(), p = [q, t && "auth=" + t].filter(Boolean).join("&"); return `${URLB}/${ruta}.json${p ? "?" + p : ""}`; };
   return {
     modo: "firebase", ts: { ".sv": "timestamp" }, uid: () => ses && ses.uid,
-    // La cuenta anónima se crea solo al elegir nombre: Firebase admite 100 cuentas nuevas por hora en cada red.
-    asegurar: async () => { if (!ses) await cuenta("signUp", {}); },
+    // Quien compra o juega no crea cuenta: su permiso es el código secreto del boleto. Así no hay tope de celulares por wifi.
     entrarAdmin: (email, password) => cuenta("signInWithPassword", { email, password }),
     salir: async () => { ses = null; localStorage.removeItem(K); },
     esAdmin: async () => !!ses && (await pedir(await dir("admins/" + ses.uid))) === true,
-    leer: async r => pedir(await dir(r ? "bingo/" + r : "bingo", PUBLICO.test(r))),
-    claves: async r => Object.keys(await pedir(await dir("bingo/" + r, true, "shallow=true")) || {}),
-    guardar: async cambios => pedir(await dir("bingo", false, "print=silent"), { method: "PATCH", body: JSON.stringify(cambios) })
+    leer: async r => pedir(await dir(RUTA(r), PUBLICO.test(r))),
+    claves: async r => Object.keys(await pedir(await dir(RUTA(r), true, "shallow=true")) || {}),
+    guardar: async cambios => pedir(await dir("", false, "print=silent"), { method: "PATCH", body: JSON.stringify(conRutas(cambios)) })
   };
 }
 function conectarLocal() {
-  const K = "bingo-local", TS = { ts: 1 };
+  const K = "bingo-sol-local", TS = { ts: 1 };
   const arbol = () => leerJSON(K, {});
   let uid = sessionStorage.getItem("bingo-uid"); if (!uid) sessionStorage.setItem("bingo-uid", uid = idSesion());
   const poner = v => v === TS ? Date.now() : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, poner(x)])) : v;
-  const leer = async r => r ? r.split("/").reduce((x, k) => x == null ? null : x[k] ?? null, arbol()) : arbol();
+  const leer = async r => RUTA(r).split("/").reduce((x, k) => x == null ? null : x[k] ?? null, arbol());
   return {
-    modo: "local", ts: TS, uid: () => uid, asegurar: async () => {}, esAdmin: async () => true, salir: async () => {}, leer,
+    modo: "local", ts: TS, uid: () => uid, esAdmin: async () => true, salir: async () => {}, leer,
     claves: async r => Object.keys(await leer(r) || {}),
     guardar: async cambios => {
       const a = arbol();
-      for (const [r, v] of Object.entries(cambios)) {
+      for (const [r, v] of Object.entries(conRutas(cambios))) {
         const p = r.split("/"), f = p.pop(); let x = a;
         for (const k of p) x = x[k] && typeof x[k] === "object" ? x[k] : (x[k] = {});
         if (v === null) delete x[f]; else x[f] = poner(v);

@@ -56,6 +56,97 @@
           ".validate": "newData.child('s').isString() && root.child('bingo/jugadas').child($pid).child(newData.child('s').val()).exists() && newData.child('t').val() === now"
         }
       }
+    },
+    "solidario": {
+      ".read": "(auth !== null && root.child('admins').child(auth.uid).val() === true)",
+      ".write": "(auth !== null && root.child('admins').child(auth.uid).val() === true)",
+      "evento": {
+        ".read": true
+      },
+      "ronda": {
+        ".read": true
+      },
+      "ganadores": {
+        ".read": true
+      },
+      "tablas": {
+        ".read": true,
+        "$t": {
+          ".write": "(!data.exists() && newData.val() === 's' && root.child('solidario').child('evento/abierto').val() === true && (!root.child('solidario').child('evento/cierra').exists() || root.child('solidario').child('evento/cierra').val() > now) && !root.child('solidario').child('duenos').child($t).exists() && newData.parent().parent().child('duenos').child($t).exists()) || (data.val() === 's' && !newData.exists() && root.child('solidario').child('duenos').child($t).exists() && !newData.parent().parent().child('duenos').child($t).exists())",
+          ".validate": "$t.matches(/^T(0[0-9][1-9]|0[1-9]0|[12][0-9][0-9]|300)$/) && (newData.val() === 's' || newData.val() === 'p') && newData.parent().parent().child('duenos').child($t).exists()"
+        }
+      },
+      "duenos": {
+        "$t": {
+          ".write": "(!data.exists() && newData.exists() && root.child('solidario').child('evento/abierto').val() === true && (!root.child('solidario').child('evento/cierra').exists() || root.child('solidario').child('evento/cierra').val() > now) && !root.child('solidario').child('boletos').child(newData.child('v').val()).exists()) || (data.exists() && !newData.exists() && root.child('solidario').child('boletos').child(data.child('v').val()).exists() && !root.child('solidario').child('boletos').child(data.child('v').val()).child('p').exists() && !newData.parent().parent().child('boletos').child(data.child('v').val()).exists())",
+          ".validate": "$t.matches(/^T(0[0-9][1-9]|0[1-9]0|[12][0-9][0-9]|300)$/) && newData.child('v').isString() && newData.child('s').isString() && (!data.exists() || data.child('v').val() === newData.child('v').val()) && newData.parent().parent().child('tablas').child($t).exists() && newData.parent().parent().child('boletos').child(newData.child('v').val()).child('t').child(newData.child('s').val()).val() === $t"
+        }
+      },
+      "boletos": {
+        "$v": {
+          ".read": true,
+          ".write": "(!data.exists() && newData.child('t/a').exists() && root.child('solidario').child('evento/abierto').val() === true && (!root.child('solidario').child('evento/cierra').exists() || root.child('solidario').child('evento/cierra').val() > now)) || (data.exists() && !newData.exists() && !data.child('p').exists() && (!data.child('t/a').exists() || !newData.parent().parent().child('duenos').child(data.child('t/a').val()).exists()) && (!data.child('t/b').exists() || !newData.parent().parent().child('duenos').child(data.child('t/b').val()).exists()) && (!data.child('t/c').exists() || !newData.parent().parent().child('duenos').child(data.child('t/c').val()).exists()) && (!data.child('t/d').exists() || !newData.parent().parent().child('duenos').child(data.child('t/d').val()).exists()) && (!data.child('t/e').exists() || !newData.parent().parent().child('duenos').child(data.child('t/e').val()).exists()) && (!data.child('t/f').exists() || !newData.parent().parent().child('duenos').child(data.child('t/f').val()).exists()))",
+          ".validate": "$v.matches(/^[A-HJ-NP-Z2-9]{8}$/) && newData.hasChildren(['n', 't', 'ts'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 60"
+          },
+          "ts": {
+            ".validate": "newData.val() === now || data.val() === newData.val() || (auth !== null && root.child('admins').child(auth.uid).val() === true)"
+          },
+          "t": {
+            "$s": {
+              ".validate": "newData.isString() && newData.parent().parent().parent().parent().child('duenos').child(newData.val()).child('v').val() === $v && ($s.matches(/^[a-f]$/) || (auth !== null && root.child('admins').child(auth.uid).val() === true))"
+            }
+          },
+          "p": {
+            ".validate": "(auth !== null && root.child('admins').child(auth.uid).val() === true)"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      },
+      "contactos": {
+        "$v": {
+          ".write": "(!data.exists() && newData.exists() && root.child('solidario').child('evento/abierto').val() === true && (!root.child('solidario').child('evento/cierra').exists() || root.child('solidario').child('evento/cierra').val() > now) && !root.child('solidario').child('boletos').child($v).exists() && newData.parent().parent().child('boletos').child($v).exists()) || (data.exists() && !newData.exists() && root.child('solidario').child('boletos').child($v).exists() && !newData.parent().parent().child('boletos').child($v).exists())",
+          "tel": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "papel": {
+            ".validate": "(auth !== null && root.child('admins').child(auth.uid).val() === true)"
+          },
+          "don": {
+            ".validate": "(auth !== null && root.child('admins').child(auth.uid).val() === true) && newData.isNumber()"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      },
+      "presentes": {
+        "$v": {
+          ".write": "newData.val() === now && root.child('solidario').child('boletos').child($v).exists()"
+        }
+      },
+      "veredictos": {
+        "$v": {
+          ".read": true
+        }
+      },
+      "reclamos": {
+        "$v": {
+          ".write": "!data.exists() && newData.exists() && root.child('solidario').child('boletos').child($v).child('p').exists() && (root.child('solidario').child('ronda/estado').val() === 'jugando' || root.child('solidario').child('ronda/estado').val() === 'pausa' || root.child('solidario').child('ronda/estado').val() === 'revision') && !(root.child('solidario').child('veredictos').child($v).child('hasta').isNumber() && root.child('solidario').child('veredictos').child($v).child('hasta').val() > root.child('solidario').child('ronda/total').val())",
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().length < 30"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

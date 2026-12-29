@@ -1,47 +1,42 @@
-# Bingo La Providencia
+# Bingo solidario La Providencia
 
-**Probar sin configurar:** extrae la carpeta, abre `index.html` en Chrome y entra a **Control** en la barra roja.
+Es la misma app de la cena, ahora con venta de tablas. Usa tu mismo Firebase, tu mismo usuario y tus dichos ya editados. Los datos de la cena no se tocan.
 
-## Ponerlo en línea
-1. **console.firebase.google.com**: crea un proyecto. Realtime Database > Crear > modo bloqueado.
-2. Pestaña **Reglas**: borra todo, pega `reglas-firebase.json` y publica.
-3. **Authentication > Método de acceso**: habilita **Anónimo** y **Correo electrónico/contraseña**.
-4. **Authentication > Usuarios**: agrega tu correo con una contraseña y copia su **UID**.
-5. **Realtime Database > Datos**: crea `admins`, y dentro tu UID con valor `true` (booleano, sin comillas).
-6. **Configuración del proyecto > Tus apps > Web**: copia `apiKey` y `databaseURL` en `config.js`.
-7. **github.com**: repositorio público, sube todo lo que está dentro de esta carpeta y activa **Settings > Pages** (main, root).
-8. Solo para la cena: en Authentication, programa un aumento temporal del límite de creación de cuentas.
-   Firebase permite 100 cuentas nuevas por hora desde una misma red.
+## Actualizar (en este orden)
 
-Direcciones: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` para docentes; con `#control` al final para ti; con `#pantalla` para el proyector.
+1. **Firebase**, Realtime Database, pestaña **Reglas**: borra lo que hay, pega todo el contenido de `reglas-firebase.json` y pulsa Publicar.
+2. **GitHub**, tu repositorio del bingo: Add file, Upload files, y arrastra **todo lo que está dentro** de esta carpeta. Reemplaza lo anterior.
+   - Aquí no viene `config.js` a propósito: **conserva el que ya tienes** en GitHub, con tu clave.
+3. Espera unos 2 minutos y abre `.../#control`. Si ves la versión anterior, recarga con Ctrl + F5.
+4. En la pestaña **Evento** escribe fecha, precio y tu WhatsApp, y pulsa Guardar. Con eso se abre la venta.
 
-## Cómo se canta (se cambia en cualquier momento)
-- **Solo número**: "En la B, el 8".
-- **Especiales**: canta normal y suelta el dicho solo en las bolas con estrella.
-- **Con dicho**, **Sorpresa** (uno de cada tres) y **Sin voz**.
-- **Soltar el dicho**: lo dice para la última bola. Si hay varios, cada vez sale otro.
-- **Picantes: sí/no** empieza apagado cada vez que abres el control. **Animaciones: sí/no** las quita de todas las pantallas.
+## Direcciones
 
-Teclas: espacio saca, D dicho, R repite, A automático.
+| Quién | Dirección |
+|---|---|
+| Público, para comprar y jugar | tu enlace de siempre |
+| Tú, para vender desde el celular | `.../#ventas` |
+| Tú, para dirigir el juego en la laptop | `.../#control` |
+| Proyector | `.../#pantalla` |
 
-## Dichos
-En la pestaña Dichos escribe uno por línea. Se guardan en Firebase al salir del cuadro.
-Para corregir la voz: `six seven = sics séven`. La animación sale solo si el dicho conserva su palabra clave (taco, navidad, chavo...).
+## Vender
 
-## Línea y luego tabla llena
-Cuando alguien gana, usa **Continuar por tabla llena**: siguen las mismas tablas, bolas y marcas.
+- La persona elige sus tablas en el enlace, escribe su nombre y WhatsApp, y quedan separadas.
+- Cuando te pague, busca su nombre en **Ventas** y pulsa **Pagó**. Se activan en su celular.
+- Efectivo o papel: **Venta rápida**. Marca "Juega en papel" y luego imprime todas desde **Imprimir**.
+- ¿Ya tienes gente anotada? **Pegar una lista que ya tengo**, una persona por línea: `Rosa Pérez; 45, 46; pagó; 0991234567`.
 
-## Empates
-Con **Un solo ganador** gana quien cantó primero, según la hora del servidor. Los demás ven "Ya hay ganador".
-Para dar otro premio igual, usa **Buscar otro ganador**. Con **Valen todos** puedes desempatar por bola mayor.
+## El día del bingo
+
+1. Descarga la lista (CSV) e imprime la lista de compradores como respaldo.
+2. En `#control`, pestaña **Juego**: elige cómo se gana, escribe el premio y pulsa **Abrir la ronda**.
+3. Pulsa **Empezar el juego**. Las tablas sin pagar no juegan.
+4. Celular: el ganador pulsa ¡BINGO! y la app revisa todas sus tablas.
+5. Papel: escribe el número en **Verificar tabla** y pulsa **Registrar ganador**. Si una tabla ya está completa y nadie la canta, te sale un aviso que solo ves tú.
+6. Lo que se paga con la ronda empezada juega desde la siguiente.
 
 ## Si algo falla
-- Barra roja "Modo de prueba": falta `apiKey` en `config.js`, o no se subió el archivo cambiado.
-- "Firebase rechazó la consulta": falta publicar las reglas.
-- "Esta sesión no tiene permiso": el UID de `admins` no coincide o `true` quedó como texto.
-- "Falta habilitar el acceso Anónimo": paso 3.
-- Página 404: `index.html` no quedó en la raíz del repositorio, o faltan unos minutos.
-- No suena: revisa la voz elegida en la pestaña Voz y el volumen de la laptop.
 
-Usa el control en un solo equipo y una sola pestaña. Al terminar: Invitados > Borrar todos los datos del bingo.
-Los nombres los ve cualquiera que tenga el enlace; no pongas cédulas ni otros datos.
+- **"No se guardó: alguna tabla se acaba de ocupar"** en todas las ventas: faltó publicar las reglas nuevas.
+- **Franja roja "Modo de prueba"**: falta `config.js` en GitHub.
+- **Alguien perdió su enlace**: en su ficha pulsa Más y luego Copiar su enlace, o díctale su código.

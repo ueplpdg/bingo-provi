@@ -11,11 +11,11 @@ const FRASES = [null,
 "nueve por nueve","el muñeco de nieve y el patito","el muñeco de nieve y los Reyes Magos","las siete docenas","el muñeco de nieve y la manito","el muñeco de nieve y la media docena","el muñeco de nieve y la semana","los dos muñecos de nieve","casi, casi el último","el abuelito"];
 const LETRAS = ["B","I","N","G","O"];
 const letra = n => LETRAS[Math.floor((n - 1) / 18)];
-const TOTAL_TABLAS = 200;
+const TOTAL_TABLAS = 300;
 const idTabla = i => "T" + String(i).padStart(3, "0");
 const numTabla = id => Number(String(id).slice(1));
 
-// 200 tablas fijas: siempre las mismas en todos los celulares y en el papel.
+// 300 tablas fijas (las primeras 200 son las mismas de la cena): siempre las mismas en todos los celulares y en el papel.
 // Cada una es un arreglo de 25 casillas por filas; 0 es el centro libre.
 const TABLAS = (() => {
   let s = 20261224;

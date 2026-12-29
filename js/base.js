@@ -1,7 +1,7 @@
 // Utilidades compartidas por las tres vistas.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const app = $("#app"), CFG = window.BINGO_CONFIG;
+const app = $("#app"), CFG = Object.assign({ institucion: "Unidad Educativa Particular La Providencia", firebase: {} }, window.BINGO_CONFIG); // sin config.js: modo de prueba
 function leerJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 let relojAviso;
 function avisar(t, malo) { const a = $("#aviso"); a.textContent = t; a.className = "ver" + (malo ? " malo" : ""); clearTimeout(relojAviso); relojAviso = setTimeout(() => a.className = "", 4200); }
@@ -27,7 +27,7 @@ const Reloj = (() => {
   return { poner(f, ms) { const k = ++id; pend.set(k, f); w ? w.postMessage({ id: k, ms }) : setTimeout(() => { const g = pend.get(k); pend.delete(k); g && g(); }, ms); return k; }, quitar(k) { pend.delete(k); } };
 })();
 const dormir = ms => new Promise(ok => Reloj.poner(ok, ms));
-const LUCES = `<svg class="luces" viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 4${Array.from({ length: 6 }, (_, i) => `Q${i * 200 + 100} 44 ${(i + 1) * 200} 4`).join("")}" fill="none" stroke="#0a1040" stroke-width="2.5"/>${Array.from({ length: 36 }, (_, i) => { const u = (i % 6 + .5) / 6, x = Math.floor(i / 6) * 200 + u * 200, y = 4 + 80 * u * (1 - u); return `<g transform="translate(${x} ${y})"><rect x="-3" y="-1" width="6" height="6" fill="#0f1747"/><path d="M0 4C7 9 6 17 0 21C-6 17-7 9 0 4" fill="${["#F0AA00", "#fff", "#e5484d"][i % 3]}"/></g>`; }).join("")}</svg>`;
+const LUCES = `<svg class="luces" viewBox="0 0 1200 46" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M0 3${Array.from({ length: 4 }, (_, i) => `Q${i * 300 + 150} 30 ${(i + 1) * 300} 3`).join("")}" fill="none" stroke="#ffe39a" stroke-width="2"/>${Array.from({ length: 32 }, (_, i) => { const u = (i % 8 + .5) / 8, x = Math.floor(i / 8) * 300 + u * 300, y = 3 + 54 * u * (1 - u); return `<path d="M${x - 14} ${y}h28l-14 27z" fill="${["#F0AA00", "#fff", "#e5484d", "#8fa2ff"][i % 4]}"/>`; }).join("")}</svg>`;
 function qr(texto) { const q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
 const bola = (n, extra = "") => n ? `<div class="bola ${extra}"><span>${letra(n)}</span><b>${n}</b></div>` : `<div class="bola vacia ${extra}"><b>·</b></div>`;
 function tablaHTML(id, { marcas = [], gana = null, tocar = false, pista = [] } = {}) {
